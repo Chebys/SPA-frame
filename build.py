@@ -34,11 +34,15 @@ default_preloads = {
     '.bmp': 'bitmap'
 }
 def build(dirpath, id, _ver, name, version=None, icon=None, author=None, desc=None,
-    require_path=None, scripts_path='src/', main='src/main.js', overrideType={}, preloads=default_preloads, ignore=[],
+    require_path=None, scripts_path='src/', main='src/main.js',
+    ignore=[], overrideType={}, preloads=default_preloads, mimeTypes={},
     compression=None, outputpath='test.spa'):
     '''
     icon 指明 dataurl 或 文件名；不会被作为asset
+    mimeTypes 为扩展名到MIME类型的映射或'auto'
     '''
+    if mimeTypes=='auto':
+        mimeTypes = types_map
     filelist = []
     files = []
     icon_url = icon if icon and icon.startswith('data:') else None
@@ -57,16 +61,21 @@ def build(dirpath, id, _ver, name, version=None, icon=None, author=None, desc=No
         matched_type = match_dict(fname, overrideType)
         if matched_type:
             filemeta['type'] = matched_type
+        
         if fname==main:
-            #filemeta['entrance'] = True
             filemeta['type'] = 'script'
         elif fname==icon:
             icon_url = readAsDataUrl(file, types_map.get(ext, ''))
             continue
+        
         if fname in preloads:
             filemeta['preload'] = preloads[fname]
         elif ext in preloads:
             filemeta['preload'] = preloads[ext]
+        
+        if ext in mimeTypes:
+            filemeta['mimeType'] = mimeTypes[ext]
+        
         filelist.append(filemeta)
         files.append(file)
     meta = {
