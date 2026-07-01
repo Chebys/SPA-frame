@@ -34,7 +34,7 @@ default_preloads = {
     '.bmp': 'bitmap'
 }
 def build(dirpath, id, _ver, name, version=None, icon=None, author=None, desc=None,
-    require_path=None, scripts_path='src/', main='src/main.js',
+    require_path='src', main='src/main.js',
     ignore=[], overrideType={}, preloads=default_preloads, mimeTypes={},
     compression=None, outputpath='test.spa'):
     '''
@@ -56,11 +56,8 @@ def build(dirpath, id, _ver, name, version=None, icon=None, author=None, desc=No
         filemeta = {
             'name': fname,
             'size': os.path.getsize(fp),
-            'type': 'script' if ext=='.js' else 'asset'
+            'type': match_dict(fname, overrideType) or ('script' if ext=='.js' else 'asset')
         }
-        matched_type = match_dict(fname, overrideType)
-        if matched_type:
-            filemeta['type'] = matched_type
         
         if fname==main:
             filemeta['type'] = 'script'
@@ -86,7 +83,7 @@ def build(dirpath, id, _ver, name, version=None, icon=None, author=None, desc=No
         'author': author,
         'desc': desc,
         'files': filelist,
-        'require_path': require_path or scripts_path[:-1],
+        'require_path': require_path,
         'main': main
     }
     if icon_url:

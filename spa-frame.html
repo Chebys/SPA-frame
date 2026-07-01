@@ -18,6 +18,8 @@
 */
 
 /*************** 通用工具函数/类 ***************/
+const API_VERSION = 8
+const MIN_VERSION = 2
 
 let KEY = Symbol('KEY') //用于验证只有框架本体具有的权限
 let indexedDB = globalThis.indexedDB
@@ -367,7 +369,7 @@ function runApp(app, option={}){
 	//修改以下 API 须变更 API_VERSION
 	globalThis.require = makeRequire('') //用于调试
 	globalThis.Assets = app.assets
-	modules[':spa'] = {$n, $, applyCSS, importFont, loadBlob, FileInput, DownloadBlob, decompress} //todo: API_VERSION
+	modules[':spa'] = {API_VERSION, $n, $, applyCSS, importFont, loadBlob, FileInput, DownloadBlob, decompress}
 	
 	let db_name = 'SPA::'+app.id
 	modules[':idb'] = { //一个应用对应一个 idb，方便卸载时删除
@@ -376,6 +378,17 @@ function runApp(app, option={}){
 		checkVersion: IDBStorage.checkVersion.bind(IDBStorage, db_name),
 		storage(name){
 			return new IDBStorage(db_name, name, KEY)
+		}
+	}
+	globalThis.indexedDB = { //兼容一些未适配框架的应用
+		open(_, ver){ return indexedDB.open(db_name, ver) },
+		deleteDatabase(){ return indexedDB.deleteDatabase(db_name) },
+		cmp(k1, k2){ return indexedDB.cmp(k1, k2) },
+		async databases(){
+			for(let db of await indexedDB.databases())
+				if(db.name==db_name)
+					return [db]
+			return []
 		}
 	}
 	
@@ -387,11 +400,8 @@ function runApp(app, option={}){
 }
 
 /*************** 包解析器 ***************/
-const API_VERSION = 8
-const MIN_VERSION = 2
-
 function isCompatible(ver){
-	return MIN_VERSION<=ver && ver<=API_VERSION
+	return ver=='compatible' || MIN_VERSION<=ver && ver<=API_VERSION
 }
 async function parsePackage(file, onProgress=()=>{}){
 	onProgress('正在提取元数据')
@@ -477,7 +487,7 @@ let pkgmanager = {
 
 /*************** 用户接口 ***************/
 
-const VERSION_TAG = '1.0.2'
+const VERSION_TAG = '1.0.3'
 const OFFICIAL_ORIGIN = 'https://spa.x-ze.cn'
 const IS_OFFICIAL = location.origin==OFFICIAL_ORIGIN
 const OFFICIAL_PACKAGE_PATH = OFFICIAL_ORIGIN+'/package-v2/'
@@ -845,7 +855,11 @@ let userConfig = {
 	}
 }
 function createConfigPopup() {
-	let list
+	let list = $.div()
+	let btnStyle = {
+		marginTop: '14px', width: '100%', padding: '10px',
+		border: 'none', borderRadius: '8px', color: '#fff'
+	}
 	let panel = createPopup({
 		style: {
 			background: '#fff', borderRadius: '14px', width: '90vw', maxWidth: '380px',
@@ -856,13 +870,18 @@ function createConfigPopup() {
 				content: '设置',
 				style: { fontWeight: 700, fontSize: '16px', marginBottom: '14px' }
 			}),
-			list = $.div(),
+			list,
+			$.button({
+				content: '清除框架缓存',
+				style: { ...btnStyle, background: '#d66', display: IS_OFFICIAL?'':'none' },
+				async onclick() {
+					await MetaStore.del('src-cache')
+					alert('已清除')
+				}
+			}),
 			$.button({
 				content: '关闭',
-				style: {
-					marginTop: '14px', width: '100%', padding: '10px',
-					border: 'none', borderRadius: '8px', background: '#06b6d4', color: '#fff'
-				},
+				style: { ...btnStyle, background: '#06b6d4' },
 				onclick() { panel.close() }
 			})
 		]

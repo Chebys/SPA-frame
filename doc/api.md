@@ -27,7 +27,7 @@ console.log(name, age)
 ## Assets
 一个全局对象，通过文件名访问 asset 文件，例如 `Assets['style.css']`。
 
-文件默认为 Blob 对象（不保证 type 属性）；可通过元数据中的 `preload` 字段指定其他类型，见下文。
+文件默认为 Blob 对象（type 属性取决于元数据中的mimetype）；可通过元数据中的 `preload` 字段指定其他类型，见下文。
 ### 预加载
 应用运行前会先解析应用包，该阶段会提取包中的 asset 文件，若元数据中规定了该文件的 `preload`，则会将其预加载到内存。这使得应用初始化时可以同步访问其中的数据，常用于小型的配置文件或样式表。
 
@@ -48,7 +48,7 @@ console.log(name, age)
 这类模块在主模块运行前就缓存完毕，可以直接导入。
 ### spa
 ```js
-const {$n, $, applyCSS, importFont, FileInput, DownloadBlob, decompress} = require(':spa')
+const {API_VERSION, $n, $, applyCSS, importFont, FileInput, DownloadBlob, decompress} = require(':spa')
 
 let file = await FileInput('.png')
 DownloadBlob(file, 'copy.png')
@@ -109,3 +109,9 @@ await storage.keys()
 await storage.entries()
 await storage.clear()
 ```
+
+## indexedDB
+为了确保各应用之间的数据独立与安全，容器对全局作用域内的 indexedDB 进行了重写代理，表现为：
+* 无论在 indexedDB.open(dbName) 中传入何种名称，容器均会将其重定向至当前应用专属的物理存储空间。应用无法探测或读写其他应用的数据空间。
+* 调用 indexedDB.deleteDatabase() 方法时将直接擦除当前应用名下的所有数据库。
+* 调用 indexedDB.databases() 仅会返回当前应用名下的数据库描述列表。
