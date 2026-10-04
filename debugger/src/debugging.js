@@ -46,17 +46,26 @@ async function startDebug(id, config){
 				return type
 		}
 	}
-	for await(let [name, file] of fs.scanFiles(hd)){
-		let ext = fs.ext(name),
-			type = getOverrideType(name),
-			isScript = type ? type=='script' : ext=='.js'
-		if(isScript){
-			scripts[name] = await file.text()
-		}else{
-			assets[name] = name in preloads ? await loadBlob(file, preloads[name])
-				: ext in preloads ? await loadBlob(file, preloads[ext])
-				: file
+	try{
+		for await(let [name, file] of fs.scanFiles(hd)){
+			let ext = fs.ext(name),
+				type = getOverrideType(name),
+				isScript = type ? type=='script' : ext=='.js'
+			if(isScript){
+				scripts[name] = await file.text()
+			}else{
+				assets[name] = name in preloads ? await loadBlob(file, preloads[name])
+					: ext in preloads ? await loadBlob(file, preloads[ext])
+					: file
+			}
 		}
+	}catch(err){
+		if(err.name == 'NotFoundError'){
+			document.body.textContent = '项目目录不存在！'
+			return
+		}
+		document.body.textContent = '扫描目录失败，详见控制台'
+		throw e
 	}
 	let app = {
 		id,
