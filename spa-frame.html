@@ -96,6 +96,10 @@ let IDBStorage = (()=>{
 				stores: storeNames
 			})
 		}
+		static async storeNames(dbName){
+			let db = await openDB(dbName)
+			return db.objectStoreNames
+		}
 		constructor(dbName, storeName, key){
 			//构造前建议先 checkVersion
 			if(key != KEY)
@@ -390,6 +394,7 @@ function runApp(app, option={}){
 		open: indexedDB.open.bind(indexedDB, db_name),
 		deleteDatabase: indexedDB.deleteDatabase.bind(indexedDB, db_name),
 		checkVersion: IDBStorage.checkVersion.bind(IDBStorage, db_name),
+		storeNames: IDBStorage.storeNames.bind(IDBStorage, db_name),
 		storage(name){
 			return new IDBStorage(db_name, name, KEY)
 		}
