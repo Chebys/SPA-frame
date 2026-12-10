@@ -65,7 +65,7 @@ async function startDebug(id, config){
 			return
 		}
 		document.body.textContent = '扫描目录失败，详见控制台'
-		throw e
+		throw err
 	}
 	let app = {
 		id,
